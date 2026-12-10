@@ -30,7 +30,7 @@ if not errorlevel 2 set "OPT=--install"
 call scripts\gitbash.cmd scripts/setup.sh %OPT%
 if errorlevel 1 goto failed
 echo.
-choice /c YN /m "  Run the self-test now? It renders a short clip in every style, about 3-5 minutes"
+choice /c YN /m "  Run the self-test now? It renders a short clip in every style, about 10 minutes"
 if errorlevel 2 goto later
 call scripts\gitbash.cmd scripts/selftest.sh
 goto end
