@@ -147,7 +147,7 @@ echo
 if [ $ready = 1 ]; then
   echo "${C_G}${C_B}All set${C_N}"
   if [ $CHECK_ONLY = 0 ]; then
-    echo "Next: prove it works on this computer (3-5 min):  bash scripts/selftest.sh"
+    echo "Next: prove it works on this computer (~10 min): bash scripts/selftest.sh"
     [ "$OS" = windows ] && echo "      from PowerShell or cmd:                        scripts\\gitbash.cmd scripts/selftest.sh"
   fi
   [ $installed_any = 1 ] && echo "New tools were installed: restart Antigravity (and any open terminals) so they see them."

@@ -2,6 +2,7 @@
   "title": "What Happens If You Hold Your Breath?",
   "voice": "am_michael",
   "speed": 1.0,
+  "fps": 24,
   "lead": 0.35,
   "outro": 1.0,
   "gap": 0.26,

@@ -1,14 +1,18 @@
-"""Inside Out soundtrack: narration + soft procedural sound effects + a quiet music bed, all made here with numpy.
-No samples, no AI audio, no downloads.
+"""The soundtrack: narration + soft procedural sound effects + a quiet music bed, all made here with numpy.
+No samples, no AI audio, no downloads. The same file in every style.
 
-  python3 tools/mix.py [project=.]          → data/mix.wav (48 kHz stereo)
+  SKILL/scripts/py tools/mix.py [project=.]          → data/mix.wav (48 kHz stereo)
 
 Reads data/cues.json (node tools/capture.mjs cues), data/narration.wav if it exists (voice.py or words.py --audio),
-and script.json "music": "bed" (the procedural score, default) · "none" · "audio/your-track.mp3" (your own royalty-free
-track, any format ffmpeg reads). The music ducks under the voice.
+and from script.json:
+  "music":    "bed" (bright pad + pluck, default) · "tension" (low drone + slow pulse) · "bounce" (light comedy)
+              · "none" · "audio/your-track.mp3" (your own royalty-free track, any format ffmpeg reads)
+  "music_db": optional loudness change for the music in dB, e.g. -4 (quieter) or 3 (louder). Default 0.
+The music ducks under the voice.
 
 Sound rules (STYLE.md): every effect is soft and rounded, nothing above ~5 kHz, no ticks / hats / glitches / beeps.
-Cue types: whoosh slide pop plop gulp boing bubbles sizzle sparkle thud slam tock zip alarm  (+ gain, dur)
+Cue types (+ gain, dur, pan): whoosh slide pop plop gulp boing bubbles sizzle sparkle thud slam tock zip alarm
+                              inhale heartbeat ding chirp chug stamp
 """
 import json, subprocess, sys
 from pathlib import Path
@@ -19,8 +23,10 @@ from scipy.io import wavfile
 P = Path(sys.argv[1] if len(sys.argv) > 1 else '.')
 SR = 48000
 rng = np.random.default_rng(11)
-cj = json.loads((P / 'data/cues.json').read_text())
-script = json.loads((P / 'script.json').read_text())
+if not (P / 'data/cues.json').exists():
+    raise SystemExit(f'no data/cues.json in {P.resolve()}: run  node tools/capture.mjs cues  in the project folder first')
+cj = json.loads((P / 'data/cues.json').read_text(encoding='utf-8'))
+script = json.loads((P / 'script.json').read_text(encoding='utf-8-sig'))
 DUR = float(cj['duration'])
 N = int(DUR * SR) + SR // 10
 
@@ -93,9 +99,23 @@ def heartbeat(**_):
     one = lambda d, f: np.sin(2 * np.pi * f * tt(d)) * env(int(d * SR), 0.004, 7)
     x = np.concatenate([one(0.16, 58), np.zeros(int(0.09 * SR)), one(0.2, 52) * 0.75]); return lp(x, 300) * 1.0
 
-FX = dict(inhale=inhale, heartbeat=heartbeat, whoosh=whoosh, slide=slide, pop=pop, plop=plop, gulp=gulp, boing=boing, bubbles=bubbles, sizzle=sizzle,
+def ding(**_):
+    t = tt(1.4); x = sum(np.sin(2 * np.pi * f * t) * g for f, g in [(1318, 1), (2637, 0.35), (3951, 0.12)]) * env(len(t), 0.002, 4); return x * 0.5
+def chirp(d=1.0, **_):
+    x = np.zeros(int(d * SR))
+    for k, st in enumerate(np.arange(0, d - 0.12, 0.17)):
+        i = int(st * SR); c = sweep(3200 + (k % 3) * 300, 4400, 0.08) * env(int(0.08 * SR), 0.004, 6); x[i:i + len(c)] += c[:len(x) - i] * (0.6 + 0.4 * rng.random())
+    return x * 0.4
+def chug(d=2.0, **_):
+    x = np.zeros(int(d * SR)); one = bp(noise(0.14), 200, 1600) * env(int(0.14 * SR), 0.005, 6)
+    for k, st in enumerate(np.arange(0, d - 0.15, 0.22)): i = int(st * SR); x[i:i + len(one)] += one * (1 if k % 2 == 0 else 0.6)
+    return x * 0.7
+def stampit(**_):
+    t = tt(0.18); x = np.sin(2 * np.pi * 95 * t) * env(len(t), 0.001, 10) + bp(noise(0.18), 1500, 5000) * env(len(t), 0.001, 14) * 0.6; return x * 0.9
+
+FX = dict(ding=ding, chirp=chirp, chug=chug, stamp=stampit, inhale=inhale, heartbeat=heartbeat, whoosh=whoosh, slide=slide, pop=pop, plop=plop, gulp=gulp, boing=boing, bubbles=bubbles, sizzle=sizzle,
           sparkle=sparkle, thud=thud, slam=slam, tock=tock, zip=zip_, alarm=alarm)
-LEVEL = dict(inhale=-15, heartbeat=-8, whoosh=-17, slide=-19, pop=-14, plop=-15, gulp=-11, boing=-15, bubbles=-21, sizzle=-18, sparkle=-17,
+LEVEL = dict(ding=-17, chirp=-19, chug=-20, stamp=-12, inhale=-15, heartbeat=-8, whoosh=-17, slide=-19, pop=-14, plop=-15, gulp=-11, boing=-15, bubbles=-21, sizzle=-18, sparkle=-17,
              thud=-11, slam=-9, tock=-18, zip=-14, alarm=-17)
 
 
@@ -120,6 +140,24 @@ def music_bed():
     fade = np.ones(N); fo = int(1.2 * SR); fade[-fo:] = np.linspace(1, 0, fo)
     return x / (np.abs(x).max() + 1e-9) * fade
 
+def music_bounce():
+    """light comedy: oom-pah bass + staccato plucked melody, 118 BPM, major (script.json "music": "bounce")"""
+    bpm = 118; beat = 60 / bpm; x = np.zeros(N)
+    prog = [(130.8, [261.6, 329.6, 392.0]), (174.6, [261.6, 349.2, 440.0]), (196.0, [246.9, 293.7, 392.0]), (130.8, [261.6, 329.6, 392.0])]
+    mel = [0, 2, 1, 2, 0, 1, 2, 1]
+    pl = lambda f, d, g: (np.sin(2 * np.pi * f * tt(d)) + 0.4 * np.sin(4 * np.pi * f * tt(d)) + 0.15 * np.sin(6 * np.pi * f * tt(d))) * env(int(d * SR), 0.003, 9) * g
+    for k in range(int(DUR / beat) + 1):
+        bass, ch = prog[(k // 8) % 4]; i = int(k * beat * SR)
+        b = pl(bass if k % 2 == 0 else bass * 1.5, 0.3, 0.35) if k % 2 == 0 else pl(ch[0] / 2 * 1.5, 0.22, 0.18)
+        if i + len(b) < N: x[i:i + len(b)] += b
+        if k % 2 == 1:
+            c = sum(pl(f, 0.16, 0.07) for f in ch)
+            if i + len(c) < N: x[i:i + len(c)] += c
+        f = ch[mel[k % 8]] * 2; m = pl(f, 0.18, 0.09); j = i + int(beat / 2 * SR) if k % 4 == 3 else i
+        if j + len(m) < N and k % 8 not in (3, 7): x[j:j + len(m)] += m
+    x = lp(x, 4200); fade = np.ones(N); fo = int(1.2 * SR); fade[-fo:] = np.linspace(1, 0, fo)
+    return x / (np.abs(x).max() + 1e-9) * fade
+
 def music_tension():
     """low drone + slow minor pulse, for mysterious / tense explainers (script.json "music": "tension")"""
     t = np.arange(N) / SR; x = np.zeros(N)
@@ -134,7 +172,9 @@ def music_tension():
     return x / (np.abs(x).max() + 1e-9) * fade
 
 def load_audio(f):
-    out = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    try: out = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    except FileNotFoundError: raise SystemExit('ffmpeg not found: install it (see README.md) or run scripts/setup.sh') from None
+    except subprocess.CalledProcessError as e: raise SystemExit(f'ffmpeg could not read {f}: {e.stderr.decode(errors="replace").strip()}') from None
     a = np.frombuffer(out, dtype=np.float32).reshape(-1, 2).astype(np.float64); return a
 
 
@@ -149,10 +189,12 @@ if vf.exists():
 # music
 mus = script.get('music', 'bed')
 if mus and mus != 'none':
-    m = music_bed() if mus == 'bed' else music_tension() if mus == 'tension' else None
+    m = music_bed() if mus == 'bed' else music_tension() if mus == 'tension' else music_bounce() if mus == 'bounce' else None
     if m is None:
+        if not (P / mus).is_file():
+            raise SystemExit(f'music file not found: {P / mus}\n  script.json "music" is "bed", "tension", "bounce", "none" or the path of your own track')
         a = load_audio(P / mus)[:N]; m = np.zeros(N); m[:len(a)] = a.mean(1); m /= np.abs(m).max() + 1e-9
-    m = np.stack([m, m], 1) * db(-24 if voice is not None else -20)
+    m = np.stack([m, m], 1) * db((-24 if voice is not None else -20) + float(script.get('music_db', 0)))
     if voice is not None:                                                        # duck under the voice
         lev = np.abs(voice.mean(1)); lev = signal.lfilter([1 - 0.9995], [1, -0.9995], lev); lev /= lev.max() + 1e-9
         m *= (1 - 0.55 * np.clip(lev * 3, 0, 1))[:, None]

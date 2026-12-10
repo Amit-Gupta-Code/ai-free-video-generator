@@ -95,7 +95,7 @@ how_to_get() {
     mac:python)     echo "brew install python@3.12   (or https://www.python.org/downloads/)" ;;
     linux:node)     echo "Node.js 22+ from https://nodejs.org/en/download (distro packages are often too old; nvm works too)" ;;
     linux:ffmpeg)   echo "sudo apt install ffmpeg   (Fedora: sudo dnf install ffmpeg)" ;;
-    linux:chrome)   echo "sudo apt install chromium   (or Google Chrome from https://www.google.com/chrome/)" ;;
+    linux:chrome)   echo "Google Chrome from https://www.google.com/chrome/   (Debian: sudo apt install chromium; avoid the Ubuntu snap)" ;;
     linux:python)   echo "sudo apt install python3 python3-venv" ;;
   esac
 }

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Proves the whole pipeline on this computer. For each style it copies the example video, then runs
 # voice -> word timing -> check -> sound cues -> mix -> contact sheet -> a 4 s clip with sound. Prints SELFTEST PASSED.
-#   bash scripts/selftest.sh                        every style (3-5 min with a graphics card, longer without)
+#   bash scripts/selftest.sh                        every style (~10 min with a graphics card, longer without)
 #   bash scripts/selftest.sh inside-out             only the styles you name (inside-out is the quickest first test)
 #   bash scripts/selftest.sh --no-voice             skip Kokoro/Whisper (estimated timing), e.g. before setup has finished
 # Results: ~/faceless-shorts/_selftest/<style>/ (review/all.jpg = contact sheet, renders/selftest.mp4 = clip, <style>.log).

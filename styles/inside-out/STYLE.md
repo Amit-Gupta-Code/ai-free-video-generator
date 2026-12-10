@@ -40,14 +40,14 @@ Example to study and copy: `example/` = **WHAT IF YOU SWALLOW GUM?** (30 s, 11 s
 ## 4. Engine map (`example/`)
 | file | gives you |
 |---|---|
-| `script.json` | title, voice, speed, lead, outro, gap, music (`bed`·`none`·`audio/x.mp3`), sources, lines `{text, caps, gap}` |
+| `script.json` | title, voice, speed, lead, outro, gap, music (`bed`·`tension`·`bounce`·`none`·`audio/x.mp3`), optional `music_db` (e.g. -4 = quieter) and `fps` (default 30), sources, lines `{text, caps, gap}` |
 | `src/shots.js` | **the per-video file**: the shot list + sound cues |
 | `src/core/kit.js` | the component zoo (below) |
 | `src/core/lib.js` | `W H FPS`, palette `C`, `clamp lerp seg eo eio eob rnd`, `rr circle ell line fillAll bigText` |
 | `src/core/timing.js` | `L(i)` line start, `Le(i)` line end, `Wd(word, line)` word start (prefix match, throws if missing), `T.dur` |
 | `src/core/captions.js` | caption chunking + drawing (`CAP` = position/size) |
 | `src/main.js` | boot, camera (punch-in + slow push), cut flash, fades, `window.OP` for capture |
-| `tools/capture.mjs` | `check` · `cues` · `sheet` · `frames` · `video [start end] [--draft]` · `preview` |
+| `tools/capture.mjs` | `check` · `cues` · `sheet` · `frames` · `video [start end] [--draft]` · `preview` (run it with no mode for help) |
 | `tools/mix.py` | voice + music bed (ducked) + procedural effects → `data/mix.wav` |
 | `data/` | `lines.json`, `words.json` (timing), `narration.wav`, `cues.json`, `mix.wav` |
 
@@ -87,7 +87,9 @@ Keep the hero and key objects between y 250 and 1250 so the caption (y 1250-1550
 **Sound cues** `cue(t, type, { gain, dur })`: `whoosh` (every cut) · `slide` (dur, something travelling) · `pop` (a label
 appears) · `plop` (lands in liquid) · `gulp` · `boing` (bounce, comedic beat) · `bubbles` (dur) · `sizzle` (dur, acid) ·
 `sparkle` (dur, dissolving / magic) · `thud` (something lands) · `slam` (the big X / impact) · `tock` (time passing,
-soft) · `zip` (fast exit) · `alarm` (dur, low danger pulse). All soft and rounded by design.
+soft) · `zip` (fast exit) · `alarm` (dur, low danger pulse) · `inhale` (dur) · `heartbeat` · `ding` (a bell) · `chirp`
+(dur, birds) · `chug` (dur, a train) · `stamp`. All soft and rounded by design; `pan` (-1 left … 1 right) is optional.
+`tools/mix.py` is the same file in every style, so every style has every cue and music bed.
 
 ## 7. QA pitfalls we've hit (check these first)
 - An x-ray body with normal shirt sleeves or skin arms → `xray: true` handles the whole body; never x-ray only part.

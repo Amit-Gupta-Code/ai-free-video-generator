@@ -10,6 +10,12 @@ music, rendered to MP4. **Everything is code**: canvas drawing, headless Chrome 
 local Whisper word timing, numpy sound. No AI images or video, no API keys, no credits.
 `SKILL` = the folder this file is in. Projects live in `~/faceless-shorts/<short-name>/`.
 
+**Running the commands.** macOS, Linux and Git Bash: exactly as written. **Windows PowerShell / cmd** (Antigravity's
+default terminal on Windows): plain `bash` there is usually WSL, the wrong shell, so run every `.sh` script through
+`SKILL\scripts\gitbash.cmd` (e.g. `SKILL\scripts\gitbash.cmd SKILL/scripts/setup.sh`) and Python through
+`SKILL\scripts\py.cmd` instead of `SKILL/scripts/py`. `node tools/capture.mjs ...` runs as-is everywhere. Pass script
+files with plain arguments; don't push quoted `bash -c "..."` strings through PowerShell (it mangles the quotes).
+
 | style | what it makes | length · aspect |
 |---|---|---|
 | **Deep Dive 3D** `deep-dive` | the flagship, Zack D. Films-like: sculpted 3D people in sunlit sets, glowing x-ray bodies, camera journeys through blood vessels, shallow focus. "What happens if…?" body and science | 30-45 s · 9:16 |
@@ -27,16 +33,21 @@ Each style = `styles/<style>/style-sheet.png` (the look in one image, drawn by t
 `example/` (a complete project that renders as-is). **Read the style's STYLE.md in full before planning.**
 
 ## 0. First use on a computer
-`bash SKILL/scripts/setup.sh` until it prints **All set** (checks Node 22+, ffmpeg, Chrome; builds `~/.faceless-shorts/venv`;
-downloads the Kokoro voice ~340 MB and Whisper small.en ~0.5 GB). Install anything missing the free, official way, and ask
-before anything that needs a password. Then `bash SKILL/scripts/selftest.sh` must print **SELFTEST PASSED**: open the
-contact sheet and clip it names and look at them.
+`bash SKILL/scripts/setup.sh --check` shows in seconds what's ready (changes nothing). Then `bash SKILL/scripts/setup.sh`
+until it prints **All set** (checks Node 22+, ffmpeg, Chrome/Edge; builds `~/.faceless-shorts/venv`; downloads the Kokoro
+voice ~340 MB and Whisper small.en ~0.5 GB). Each missing item prints the one command that fixes it. `setup.sh --install`
+installs missing tools with winget / Homebrew: ask the user first (it installs software), and ask before anything that
+needs a password. A broken env after a Python upgrade: `setup.sh --rebuild`. Tools installed during this session may need
+an Antigravity restart before its terminals see them. Then `bash SKILL/scripts/selftest.sh inside-out` (quick, ~1 min)
+and `bash SKILL/scripts/selftest.sh` (every style) must print **SELFTEST PASSED**: open the contact sheets and clips it
+names and look at them.
 
 ## 1. Intake (ONE message, defaults filled in)
 Ask only what's unknown, all at once: topic (or "you pick 3 ideas"), a link to a short whose format they like (optional),
 length (default ~30 s), voice (`SKILL/scripts/py SKILL/scripts/voice.py --list`; default `am_michael`), voiceover mode:
 **AI voice** (default) · **their own recording** (they record after seeing the script; `words.py --audio`) ·
-**captions-only** (no voice yet; `estimate.py`), music (built-in bed · none · their own royalty-free file), end line / handle.
+**captions-only** (no voice yet; `estimate.py`), music (built-in `bed` · `tension` · `bounce` · `none` · their own
+royalty-free file; `"music_db": -4` makes it quieter), end line / handle.
 "Just go" = the defaults.
 
 ## 2. The plan (ONE screen, then wait)
@@ -62,7 +73,10 @@ reliable source (list them in `script.json` "sources"). Health topics: accurate,
    words with `Wd('word', line)`. Reuse the kit (`src/core/kit.js`); add new components there, in the style's look.
 5. In the project: `node tools/capture.mjs check` (must say CHECK OK) → `node tools/capture.mjs cues` →
    `SKILL/scripts/py tools/mix.py .` → QA (section 4) → `node tools/capture.mjs video renders/<name>.mp4`.
-   Iterating on one shot: `node tools/capture.mjs frames review/f "4.2,4.6"` and look.
+   Iterating on one shot: `node tools/capture.mjs frames review/f "4.2,4.6"` and look. `node tools/capture.mjs` alone
+   lists every mode. Frame rate: `"fps"` in script.json (default 30; 24 renders 20 % faster), or `FPS=24` for one run.
+   Every style's `tools/mix.py` has all cue types (whoosh slide pop plop gulp boing bubbles sizzle sparkle thud slam tock
+   zip alarm inhale heartbeat ding chirp chug stamp) and all three music beds.
 
 ## 4. QA: never show a frame you haven't looked at
 `node tools/capture.mjs sheet review/all.jpg 0.5 10` (a frame every 0.5 s, time-stamped) and read the whole sheet, then key
@@ -117,7 +131,9 @@ shared scripts (voice, words, estimate, new_video, selftest) work unchanged. Add
 They render real 3D with three.js in headless Chrome. With a graphics card it's fast and full quality. Without one
 (a laptop without GPU acceleration, a cloud sandbox) render with `SOFTWARE_GL=1 QS='&res=0.6&aa=0&shadow=1024'
 FPS=24` in front of `node tools/capture.mjs ...` (≈2 s per frame; tell the user the render time up front, run it in the
-background, and QA with `sheet review/all.jpg 1 10` first). Their STYLE.md files list the 3D API.
+background, and QA with `sheet review/all.jpg 1 10` first). The video mode prints progress with the time left. In
+PowerShell set them first: `$env:SOFTWARE_GL=1; $env:QS='&res=0.6&aa=0&shadow=1024'; $env:FPS=24`. Their STYLE.md files
+list the 3D API.
 
 ## Never
 Generate images or video with AI; spend the user's money or credits; upload to YouTube or any host without the user asking and confirming; copy another creator's script, shots or frames;

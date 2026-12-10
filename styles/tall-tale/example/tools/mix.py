@@ -1,14 +1,18 @@
-"""Inside Out soundtrack: narration + soft procedural sound effects + a quiet music bed, all made here with numpy.
-No samples, no AI audio, no downloads.
+"""The soundtrack: narration + soft procedural sound effects + a quiet music bed, all made here with numpy.
+No samples, no AI audio, no downloads. The same file in every style.
 
-  python3 tools/mix.py [project=.]          → data/mix.wav (48 kHz stereo)
+  SKILL/scripts/py tools/mix.py [project=.]          → data/mix.wav (48 kHz stereo)
 
 Reads data/cues.json (node tools/capture.mjs cues), data/narration.wav if it exists (voice.py or words.py --audio),
-and script.json "music": "bed" (the procedural score, default) · "none" · "audio/your-track.mp3" (your own royalty-free
-track, any format ffmpeg reads). The music ducks under the voice.
+and from script.json:
+  "music":    "bed" (bright pad + pluck, default) · "tension" (low drone + slow pulse) · "bounce" (light comedy)
+              · "none" · "audio/your-track.mp3" (your own royalty-free track, any format ffmpeg reads)
+  "music_db": optional loudness change for the music in dB, e.g. -4 (quieter) or 3 (louder). Default 0.
+The music ducks under the voice.
 
 Sound rules (STYLE.md): every effect is soft and rounded, nothing above ~5 kHz, no ticks / hats / glitches / beeps.
-Cue types: whoosh slide pop plop gulp boing bubbles sizzle sparkle thud slam tock zip alarm  (+ gain, dur)
+Cue types (+ gain, dur, pan): whoosh slide pop plop gulp boing bubbles sizzle sparkle thud slam tock zip alarm
+                              inhale heartbeat ding chirp chug stamp
 """
 import json, subprocess, sys
 from pathlib import Path
@@ -19,8 +23,10 @@ from scipy.io import wavfile
 P = Path(sys.argv[1] if len(sys.argv) > 1 else '.')
 SR = 48000
 rng = np.random.default_rng(11)
-cj = json.loads((P / 'data/cues.json').read_text())
-script = json.loads((P / 'script.json').read_text())
+if not (P / 'data/cues.json').exists():
+    raise SystemExit(f'no data/cues.json in {P.resolve()}: run  node tools/capture.mjs cues  in the project folder first')
+cj = json.loads((P / 'data/cues.json').read_text(encoding='utf-8'))
+script = json.loads((P / 'script.json').read_text(encoding='utf-8-sig'))
 DUR = float(cj['duration'])
 N = int(DUR * SR) + SR // 10
 
@@ -166,7 +172,9 @@ def music_tension():
     return x / (np.abs(x).max() + 1e-9) * fade
 
 def load_audio(f):
-    out = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    try: out = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(f), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    except FileNotFoundError: raise SystemExit('ffmpeg not found: install it (see README.md) or run scripts/setup.sh') from None
+    except subprocess.CalledProcessError as e: raise SystemExit(f'ffmpeg could not read {f}: {e.stderr.decode(errors="replace").strip()}') from None
     a = np.frombuffer(out, dtype=np.float32).reshape(-1, 2).astype(np.float64); return a
 
 
@@ -183,8 +191,10 @@ mus = script.get('music', 'bed')
 if mus and mus != 'none':
     m = music_bed() if mus == 'bed' else music_tension() if mus == 'tension' else music_bounce() if mus == 'bounce' else None
     if m is None:
+        if not (P / mus).is_file():
+            raise SystemExit(f'music file not found: {P / mus}\n  script.json "music" is "bed", "tension", "bounce", "none" or the path of your own track')
         a = load_audio(P / mus)[:N]; m = np.zeros(N); m[:len(a)] = a.mean(1); m /= np.abs(m).max() + 1e-9
-    m = np.stack([m, m], 1) * db(-24 if voice is not None else -20)
+    m = np.stack([m, m], 1) * db((-24 if voice is not None else -20) + float(script.get('music_db', 0)))
     if voice is not None:                                                        # duck under the voice
         lev = np.abs(voice.mean(1)); lev = signal.lfilter([1 - 0.9995], [1, -0.9995], lev); lev /= lev.max() + 1e-9
         m *= (1 - 0.55 * np.clip(lev * 3, 0, 1))[:, None]
