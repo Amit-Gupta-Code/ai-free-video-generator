@@ -1,0 +1,12 @@
+#!/bin/bash
+# Runs Python from the skill's private environment (~/.faceless-shorts/venv), or the system Python before setup.
+#   scripts/py scripts/voice.py <project>          (Windows PowerShell / cmd: scripts\py.cmd scripts\voice.py <project>)
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8 HF_HUB_DISABLE_SYMLINKS_WARNING=1   # UTF-8 everywhere (Windows defaults to cp1252)
+FH="${FACELESS_HOME:-$HOME/.faceless-shorts}"
+for p in "$FH/venv/bin/python" "$FH/venv/Scripts/python.exe"; do [ -x "$p" ] && exec "$p" "$@"; done
+for p in python3 python; do   # "python3 -c ''" weeds out the Windows Store stub, which only prints an error
+  command -v "$p" >/dev/null 2>&1 && "$p" -c "" >/dev/null 2>&1 && exec "$p" "$@"
+done
+command -v py >/dev/null 2>&1 && exec py -3 "$@"   # Windows Python launcher
+echo "Python not found. Run the setup first:  bash scripts/setup.sh" >&2
+exit 127
